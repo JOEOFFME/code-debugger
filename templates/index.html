@@ -1012,9 +1012,9 @@ function renderResults(data) {
       <div class="card-body">
         <div class="confidence-row">
           <span class="bug-badge" style="${badgeStyle}">${data.label}</span>
-          <span class="confidence-label">${data.confidence}% confidence</span>
+          <span class="confidence-label">${data.classification_method === 'heuristic' ? 'Rule-based check · not ML confidence' : data.confidence + '% confidence'}</span>
         </div>
-        <div class="explanation-block">${data.explanation}</div>
+        <div class="explanation-block">${escapeHtml(data.explanation)}</div>
         <div class="scores-grid">${scoresHtml}</div>
       </div>
     </div>`;
@@ -1029,10 +1029,10 @@ function renderResults(data) {
   diffEl.innerHTML   = diffEl.textContent
     .split('\n')
     .map(l => {
-      if (l.startsWith('+')) return `<span style="color:#3fb950">${l}</span>`;
-      if (l.startsWith('-')) return `<span style="color:#f85149">${l}</span>`;
-      if (l.startsWith('@')) return `<span style="color:#79c0ff">${l}</span>`;
-      return `<span style="color:#8b949e">${l}</span>`;
+      if (l.startsWith('+')) return `<span style="color:#3fb950">${escapeHtml(l)}</span>`;
+      if (l.startsWith('-')) return `<span style="color:#f85149">${escapeHtml(l)}</span>`;
+      if (l.startsWith('@')) return `<span style="color:#79c0ff">${escapeHtml(l)}</span>`;
+      return `<span style="color:#8b949e">${escapeHtml(l)}</span>`;
     })
     .join('\n');
 
@@ -1047,7 +1047,7 @@ function renderResults(data) {
           <div class="similar-meta">
             <span>#${b.rank}</span>
             <span class="similar-score">${b.score}</span>
-            <span>${b.explanation.slice(0,80)}…</span>
+            <span>${escapeHtml(b.explanation.slice(0,80))}…</span>
           </div>
           <div class="code-block" style="margin-top:0">
             <pre><code class="language-python">${escapeHtml(b.code)}</code></pre>
@@ -1059,7 +1059,10 @@ function renderResults(data) {
   document.querySelectorAll('#similar-list code').forEach(el => hljs.highlightElement(el));
 
   // — Attention tab —
-  document.getElementById('attn-img').src = data.attention;
+  const attentionImg = document.getElementById('attn-img');
+  attentionImg.style.display = data.attention ? 'block' : 'none';
+  if (data.attention) attentionImg.src = data.attention;
+  // Attention is unavailable in the lightweight rule-based classifier.
 }
 
 function escapeHtml(s) {
