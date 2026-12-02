@@ -4,6 +4,8 @@ A Python-code debugging prototype with a **Flask API**, a tested lightweight heu
 
 > **Implementation status:** The default Flask service uses a **heuristic classifier**. Set `CLASSIFIER_BACKEND=ml` to load the saved DistilBERT/PEFT adapter. This optional mode requires additional dependencies and access to the public base model, and its prediction quality has **not** been validated on an independent test set.
 
+![Code Debugger runtime architecture](docs/runtime-architecture.svg)
+
 ## What works
 
 - Browser interface at `/`, backed by `POST /api/debug`
