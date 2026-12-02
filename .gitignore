@@ -9,3 +9,6 @@ venv/
 dist/
 build/
 .DS_Store
+
+# Evaluation artifacts (generated locally)
+reports/ml_evaluation.json
