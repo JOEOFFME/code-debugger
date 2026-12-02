@@ -47,6 +47,9 @@ def predict(code):
 
     model, tokenizer = load_classifier()
     inputs = tokenizer(code, return_tensors="pt", truncation=True, max_length=256)
+    # The stored tokenizer may emit BERT-style segment IDs, which DistilBERT
+    # does not accept as a forward() parameter.
+    inputs.pop("token_type_ids", None)
     with torch.inference_mode():
         logits = model(**inputs).logits
         probabilities = torch.softmax(logits, dim=-1).squeeze(0).tolist()
