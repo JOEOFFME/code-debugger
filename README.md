@@ -78,7 +78,7 @@ The script produces accuracy, macro F1, per-class scores, and a confusion matrix
 python -m scripts.plot_evaluation --input reports/ml_evaluation.json --output reports/confusion-matrix.svg
 ```
 
-Do not publish the resulting plot as evidence of generalization until the input dataset is independently held out. The committed `ml_service/model/full_dataset.json` is **not** accepted as a test set because it may contain examples used during training. No independent evaluation numbers are currently claimed.
+Do not publish the resulting plot as evidence of generalization until the input dataset is independently held out. The committed `ml_service/model/full_dataset.json` is **not** accepted as a test set because it may contain examples used during training. No independent evaluation numbers are currently claimed. **Important:** the classifier was trained for four bug categories and has no explicit "No Bug" class, so it can assign a bug label even to valid code. The real inference smoke test classified a syntactically valid addition function as `Logic Bug`; this is a functional smoke test, not evidence of accuracy.
 
 ### Optional LLM fixes
 
