@@ -1,0 +1,7 @@
+# Optional: install only when CLASSIFIER_BACKEND=ml
+-r requirements.txt
+torch>=2.3,<3
+transformers>=4.51,<5
+peft==0.18.1
+accelerate>=1.0,<2
+safetensors>=0.5
