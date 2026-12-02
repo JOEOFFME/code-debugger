@@ -53,7 +53,7 @@ pip install -r requirements-ml.txt
 
 In **PowerShell**, enable it with `$env:CLASSIFIER_BACKEND="ml"`; in **bash/zsh**, use `export CLASSIFIER_BACKEND=ml`. Then start `python app.py`.
 
-The adapter is stored in `ml_service/model/lora_weights/`, and the base model is `distilbert-base-uncased`. On first use, the Transformers library downloads that public base model unless it is cached or `HF_LOCAL_FILES_ONLY=1` is set. If the base model, adapter, or dependencies are unavailable, the API returns HTTP **503** rather than pretending a heuristic prediction came from ML. The returned model probabilities are **uncalibrated**.
+The adapter is stored in `ml_service/model/lora_weights/`, and the base model is `distilbert-base-uncased`. A real model-loading and prediction smoke test passed on GitHub Actions; inspection of the saved adapter confirmed both `classifier` and `pre_classifier` weights are present. This verifies loading and inference, **not accuracy or calibration**. On first use, the Transformers library downloads that public base model unless it is cached or `HF_LOCAL_FILES_ONLY=1` is set. If the base model, adapter, or dependencies are unavailable, the API returns HTTP **503** rather than pretending a heuristic prediction came from ML. The returned model probabilities are **uncalibrated**.
 
 The lightweight Docker image intentionally excludes ML dependencies. To build an ML-capable image:
 
@@ -62,7 +62,7 @@ docker build --build-arg INSTALL_ML=true -t code-debugger-ml .
 docker run --rm -p 8080:8080 -e CLASSIFIER_BACKEND=ml code-debugger-ml
 ```
 
-The ML image is substantially larger. Allow for base-model download on first classification. Container execution in ML mode has not yet been validated.
+The ML image is substantially larger. Allow for base-model download on first classification. Container execution in ML mode has not yet been validated; the lightweight container was successfully built and health-checked in CI.
 
 ### Evaluate the classifier
 
