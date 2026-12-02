@@ -984,7 +984,7 @@ function renderResults(data) {
   // — Analysis tab —
   const badgeStyle = `background:${data.badge_color}18;color:${data.badge_color};border:1px solid ${data.badge_color}35;`;
   let scoresHtml = '';
-  for (const [lbl, pct] of Object.entries(data.all_scores)) {
+  for (const [lbl, pct] of Object.entries(data.classification_method === 'heuristic' ? {} : data.all_scores)) {
     const isActive = lbl === data.label;
     const color    = {
       'Syntax Error':'#ef4444','Runtime Error':'#f97316',
@@ -1015,7 +1015,7 @@ function renderResults(data) {
           <span class="confidence-label">${data.classification_method === 'heuristic' ? 'Rule-based check · not ML confidence' : data.confidence + '% confidence'}</span>
         </div>
         <div class="explanation-block">${escapeHtml(data.explanation)}</div>
-        <div class="scores-grid">${scoresHtml}</div>
+        <div class="scores-grid">${data.classification_method === 'heuristic' ? 'Heuristic rules matched; no learned-model score is available.' : scoresHtml}</div>
       </div>
     </div>`;
 
