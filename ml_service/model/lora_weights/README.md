@@ -2,205 +2,59 @@
 base_model: distilbert-base-uncased
 library_name: peft
 tags:
-- base_model:adapter:distilbert-base-uncased
+- distilbert
 - lora
-- transformers
+- code-classification
+- peft
 ---
 
-# Model Card for Model ID
+# DistilBERT LoRA — Python Bug Category Classification
 
-<!-- Provide a quick summary of what the model is/does. -->
+This directory contains a saved **PEFT LoRA sequence-classification adapter** for the publicly available `distilbert-base-uncased` base model. It is one component of the Code Debugger research project.
 
+## Files
 
+- `adapter_config.json`: adapter configuration (rank 8, alpha 32, query/value projections)
+- `adapter_model.safetensors`: saved adapter/head parameters
+- `tokenizer.json` and `tokenizer_config.json`: tokenizer assets
+- `checkpoint-*/`: historical training checkpoints
 
-## Model Details
+The adapter configuration records `peft_version: 0.18.1`, `task_type: SEQ_CLS` and `modules_to_save: ["classifier", "score"]`.
 
-### Model Description
+## Labels
 
-<!-- Provide a longer summary of what this model is. -->
+| ID | Label |
+| --- | --- |
+| 0 | Syntax Error |
+| 1 | Runtime Error |
+| 2 | Logic Bug |
+| 3 | Multiple Issues |
 
+These labels come from the project's `ml_service/model/dataset.py` and inference code.
 
+## Inference
 
-- **Developed by:** [More Information Needed]
-- **Funded by [optional]:** [More Information Needed]
-- **Shared by [optional]:** [More Information Needed]
-- **Model type:** [More Information Needed]
-- **Language(s) (NLP):** [More Information Needed]
-- **License:** [More Information Needed]
-- **Finetuned from model [optional]:** [More Information Needed]
+From the repository root, with Python 3.11:
 
-### Model Sources [optional]
+```bash
+pip install -r requirements-ml.txt
+python -m scripts.smoke_ml
+```
 
-<!-- Provide the basic links for the model. -->
+To use the model through the Flask API set `CLASSIFIER_BACKEND=ml` and run `python app.py`. The base model may be downloaded from Hugging Face on first use, and network access/cache is required.
 
-- **Repository:** [More Information Needed]
-- **Paper [optional]:** [More Information Needed]
-- **Demo [optional]:** [More Information Needed]
+The loader is `ml_service/model/serving.py`. The original notebook-era `ml_service/model/inference.py` includes a Colab-specific path and is **not** the serving entrypoint.
 
-## Uses
+## Evaluation status and limitations
 
-<!-- Address questions around how the model is intended to be used, including the foreseeable users of the model and those affected by the model. -->
+The saved weights do not by themselves establish predictive quality. The repository includes a generated/training dataset, but no verified **held-out, independent** labeled benchmark. Model scores in the API are raw softmax percentages and **not calibrated confidence estimates**.
 
-### Direct Use
+Evaluate on separately labeled samples:
 
-<!-- This section is for the model use without fine-tuning or plugging into a larger ecosystem/app. -->
+```bash
+python scripts/evaluate_classifier.py --input path/to/heldout.json
+```
 
-[More Information Needed]
+The script reports confusion matrix, accuracy, macro F1 and per-class precision/recall/F1. It refuses the checked-in generated/training dataset as an evaluation input.
 
-### Downstream Use [optional]
-
-<!-- This section is for the model use when fine-tuned for a task, or when plugged into a larger ecosystem/app -->
-
-[More Information Needed]
-
-### Out-of-Scope Use
-
-<!-- This section addresses misuse, malicious use, and uses that the model will not work well for. -->
-
-[More Information Needed]
-
-## Bias, Risks, and Limitations
-
-<!-- This section is meant to convey both technical and sociotechnical limitations. -->
-
-[More Information Needed]
-
-### Recommendations
-
-<!-- This section is meant to convey recommendations with respect to the bias, risk, and technical limitations. -->
-
-Users (both direct and downstream) should be made aware of the risks, biases and limitations of the model. More information needed for further recommendations.
-
-## How to Get Started with the Model
-
-Use the code below to get started with the model.
-
-[More Information Needed]
-
-## Training Details
-
-### Training Data
-
-<!-- This should link to a Dataset Card, perhaps with a short stub of information on what the training data is all about as well as documentation related to data pre-processing or additional filtering. -->
-
-[More Information Needed]
-
-### Training Procedure
-
-<!-- This relates heavily to the Technical Specifications. Content here should link to that section when it is relevant to the training procedure. -->
-
-#### Preprocessing [optional]
-
-[More Information Needed]
-
-
-#### Training Hyperparameters
-
-- **Training regime:** [More Information Needed] <!--fp32, fp16 mixed precision, bf16 mixed precision, bf16 non-mixed precision, fp16 non-mixed precision, fp8 mixed precision -->
-
-#### Speeds, Sizes, Times [optional]
-
-<!-- This section provides information about throughput, start/end time, checkpoint size if relevant, etc. -->
-
-[More Information Needed]
-
-## Evaluation
-
-<!-- This section describes the evaluation protocols and provides the results. -->
-
-### Testing Data, Factors & Metrics
-
-#### Testing Data
-
-<!-- This should link to a Dataset Card if possible. -->
-
-[More Information Needed]
-
-#### Factors
-
-<!-- These are the things the evaluation is disaggregating by, e.g., subpopulations or domains. -->
-
-[More Information Needed]
-
-#### Metrics
-
-<!-- These are the evaluation metrics being used, ideally with a description of why. -->
-
-[More Information Needed]
-
-### Results
-
-[More Information Needed]
-
-#### Summary
-
-
-
-## Model Examination [optional]
-
-<!-- Relevant interpretability work for the model goes here -->
-
-[More Information Needed]
-
-## Environmental Impact
-
-<!-- Total emissions (in grams of CO2eq) and additional considerations, such as electricity usage, go here. Edit the suggested text below accordingly -->
-
-Carbon emissions can be estimated using the [Machine Learning Impact calculator](https://mlco2.github.io/impact#compute) presented in [Lacoste et al. (2019)](https://arxiv.org/abs/1910.09700).
-
-- **Hardware Type:** [More Information Needed]
-- **Hours used:** [More Information Needed]
-- **Cloud Provider:** [More Information Needed]
-- **Compute Region:** [More Information Needed]
-- **Carbon Emitted:** [More Information Needed]
-
-## Technical Specifications [optional]
-
-### Model Architecture and Objective
-
-[More Information Needed]
-
-### Compute Infrastructure
-
-[More Information Needed]
-
-#### Hardware
-
-[More Information Needed]
-
-#### Software
-
-[More Information Needed]
-
-## Citation [optional]
-
-<!-- If there is a paper or blog post introducing the model, the APA and Bibtex information for that should go in this section. -->
-
-**BibTeX:**
-
-[More Information Needed]
-
-**APA:**
-
-[More Information Needed]
-
-## Glossary [optional]
-
-<!-- If relevant, include terms and calculations in this section that can help readers understand the model or model card. -->
-
-[More Information Needed]
-
-## More Information [optional]
-
-[More Information Needed]
-
-## Model Card Authors [optional]
-
-[More Information Needed]
-
-## Model Card Contact
-
-[More Information Needed]
-### Framework versions
-
-- PEFT 0.18.1
+Do not use this model as an automated guarantee that code is bug-free or safe to execute. Predictions should be reviewed alongside actual tests, linters and static analysis.
