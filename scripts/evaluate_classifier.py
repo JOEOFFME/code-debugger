@@ -7,8 +7,12 @@ independent test performance.
 import argparse
 import csv
 import json
+import sys
 from collections import Counter
 from pathlib import Path
+
+# Support running this file directly from the repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 LABELS = ("Syntax Error", "Runtime Error", "Logic Bug", "Multiple Issues")
 
