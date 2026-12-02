@@ -1,66 +1,67 @@
 # Debugger — AI Python Assistant
 
-An AI-powered Python code debugger that classifies bugs, explains them, and generates fixes automatically.
+An AI-assisted Python debugging project designed to classify code issues, explain errors, and suggest fixes.
 
-## Features
+## Features described in this project
 
-- **Bug Classification** — Identifies Syntax Errors, Runtime Errors, Logic Bugs, and Multiple Issues using CodeBERT
-- **AI Explanation** — Groq-powered natural language explanation of what went wrong
-- **Auto Fix** — Generates corrected code with a unified diff
-- **Semantic Search** — Finds similar bugs from a session-level index using embeddings
-- **Attention Heatmap** — Visualizes which tokens the model focuses on
+- Bug classification (syntax, runtime, logic, and mixed issues) using CodeBERT-based modeling.
+- LLM-assisted explanations and code fixes.
+- Unified diffs, session-level semantic search, and attention visualization.
 
-## Project Structure
+## Current repository layout
 
-```
-debugger/
-├── app.py              # Flask app + API routes + ML inference
-├── groq_fixer.py       # Groq LLM integration for fixes & diffs
+```text
+code-debugger/
+├── backend/
+│   ├── groq_fixer.py
+│   └── README.txt
+├── frontend/
+├── ml_service/
+│   └── model/
 ├── templates/
-│   └── index.html      # Frontend (single-file, no framework)
+├── notebooks/
+├── 01_setup.ipynb
 ├── requirements.txt
-├── Procfile            # Railway / Heroku
-├── Dockerfile          # Docker / HF Spaces
-├── .env.example
-└── ci.yml              # GitHub Actions CI
+├── Dockerfile
+├── Procfile
+├── ci.yml
+└── .env.example
 ```
 
-## Local Setup
+## Setup for development
 
 ```bash
-# 1. Clone the repo
-git clone https://github.com/YOUR_USERNAME/code-debugger.git
+git clone https://github.com/JOEOFFME/code-debugger.git
 cd code-debugger
-
-# 2. Create virtual environment
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Set environment variables
-cp .env.example .env
-# Edit .env and add your GROQ_API_KEY
-
-# 5. Run
-python app.py
-# Open http://localhost:8080
+python -m venv .venv
 ```
 
-## Deploy to Railway
+Activate the virtual environment:
 
-1. Push this repo to GitHub
-2. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub repo**
-3. Select your repo
-4. Go to **Variables** tab → add `GROQ_API_KEY=your_key_here`
-5. Railway auto-detects the `Procfile` and deploys — done ✅
+- **Windows PowerShell:** `.venv\Scripts\Activate.ps1`
+- **macOS/Linux:** `source .venv/bin/activate`
 
-> Railway injects `$PORT` automatically. The app reads it via `os.environ.get("PORT", 8080)`.
-
-## Deploy via Docker
+Then install dependencies and configure local environment variables:
 
 ```bash
-docker build -t debugger .
-docker run -p 8080:8080 -e GROQ_API_KEY=your_key debugger
+pip install -r requirements.txt
 ```
+
+Copy `.env.example` to `.env` and supply your own required API key(s). Do **not** commit the populated `.env` file.
+
+### Application startup status
+
+**Important:** The repository currently does **not** contain the root-level `app.py` referenced by its `Procfile`, `Dockerfile`, and former README. Therefore, commands such as `python app.py`, `gunicorn app:app`, and the current Docker image startup should **not** be presented as working.
+
+The project can be inspected through its notebooks and component directories, but an application entrypoint must be restored or the deployment configuration updated before the full app can be launched.
+
+## What needs completing
+
+1. Restore a working Flask/FastAPI entrypoint, or update deployment files to point to the existing implementation.
+2. Move `ci.yml` into `.github/workflows/ci.yml` and replace its root-level `app.py`/`groq_fixer.py` references with paths that actually exist.
+3. Add a smoke test and verify the documented startup steps.
+4. Add a screenshot or demo after a successful local run.
+
+## Security and model limitations
+
+Do not upload confidential source code to third-party LLM APIs without authorization. Automatically generated fixes should be reviewed and tested before use. Classification and code changes can be incorrect.
