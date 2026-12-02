@@ -1,34 +1,24 @@
 # Debugger — AI Python Assistant
 
-An AI-assisted Python debugging project designed to classify code issues, explain errors, and suggest fixes.
+A Python-code debugging prototype with a **working Flask web API**, the existing HTML interface, syntax/rule-based checks, and optional LLM-assisted code suggestions.
 
-## Features described in this project
+> **Implementation status:** The deployable Flask service uses a **heuristic classifier**. It does **not** load the experimental CodeBERT/LoRA weights or return calibrated ML probabilities. The separate notebook and Gradio experiments remain research assets.
 
-- Bug classification (syntax, runtime, logic, and mixed issues) using CodeBERT-based modeling.
-- LLM-assisted explanations and code fixes.
-- Unified diffs, session-level semantic search, and attention visualization.
+## What works
 
-## Current repository layout
+- Browser interface at `/`, backed by `POST /api/debug`
+- Deterministic Python AST syntax checking and a small set of transparently labeled warning rules
+- Optional remote Groq-generated fixes when `GROQ_API_KEY` is configured
+- Unified diffs for suggested corrections
+- `GET /health` endpoint
+- Offline API smoke tests in `tests/test_app.py`
+- GitHub Actions test workflow in `.github/workflows/ci.yml`
 
-```text
-code-debugger/
-├── backend/
-│   ├── groq_fixer.py
-│   └── README.txt
-├── frontend/
-├── ml_service/
-│   └── model/
-├── templates/
-├── notebooks/
-├── 01_setup.ipynb
-├── requirements.txt
-├── Dockerfile
-├── Procfile
-├── ci.yml
-└── .env.example
-```
+The UI's **similar-bug search** and **attention heatmap** are unavailable in the lightweight Flask mode. The separate experimental notebook/Gradio code is not connected to this deployment.
 
-## Setup for development
+## Run locally
+
+Python 3.11 is recommended.
 
 ```bash
 git clone https://github.com/JOEOFFME/code-debugger.git
@@ -36,32 +26,65 @@ cd code-debugger
 python -m venv .venv
 ```
 
-Activate the virtual environment:
+Activate the environment:
 
 - **Windows PowerShell:** `.venv\Scripts\Activate.ps1`
-- **macOS/Linux:** `source .venv/bin/activate`
+- **Linux/macOS:** `source .venv/bin/activate`
 
-Then install dependencies and configure local environment variables:
+Install dependencies and start:
 
 ```bash
 pip install -r requirements.txt
+python app.py
 ```
 
-Copy `.env.example` to `.env` and supply your own required API key(s). Do **not** commit the populated `.env` file.
+Open **http://127.0.0.1:8080/**. You can run the API without any Groq key; in that mode, no external code is transmitted and no LLM fix is generated.
 
-### Application startup status
+### Optional LLM fixes
 
-**Important:** The repository currently does **not** contain the root-level `app.py` referenced by its `Procfile`, `Dockerfile`, and former README. Therefore, commands such as `python app.py`, `gunicorn app:app`, and the current Docker image startup should **not** be presented as working.
+Set the `GROQ_API_KEY` environment variable in your terminal before launching the service. Only provide source code that you are authorized to transmit to an external provider. The current Flask server does not automatically read `.env`; environment variables must be set in the shell or loaded by your deployment platform.
 
-The project can be inspected through its notebooks and component directories, but an application entrypoint must be restored or the deployment configuration updated before the full app can be launched.
+### API example
 
-## What needs completing
+```bash
+curl -X POST http://127.0.0.1:8080/api/debug -H "Content-Type: application/json" -d '{"code":"def f(x)\n    return x"}'
+```
 
-1. Restore a working Flask/FastAPI entrypoint, or update deployment files to point to the existing implementation.
-2. Move `ci.yml` into `.github/workflows/ci.yml` and replace its root-level `app.py`/`groq_fixer.py` references with paths that actually exist.
-3. Add a smoke test and verify the documented startup steps.
-4. Add a screenshot or demo after a successful local run.
+The response includes `label`, `classification_method`, `all_scores`, `explanation`, `fixed_code`, `diff`, `similar`, and `attention`. In heuristic mode, `confidence` is `null` and `all_scores` contains indicator values (0/100), **not trained-model probabilities**.
 
-## Security and model limitations
+## Test
 
-Do not upload confidential source code to third-party LLM APIs without authorization. Automatically generated fixes should be reviewed and tested before use. Classification and code changes can be incorrect.
+```bash
+python -m unittest discover -s tests -v
+```
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) runs syntax checks and API tests without accessing Groq or downloading ML models.
+
+## Deployment
+
+The root `Dockerfile` and `Procfile` now point to the restored `app:app` Flask application:
+
+```bash
+docker build -t code-debugger .
+docker run --rm -p 8080:8080 code-debugger
+```
+
+This command is documented from repository configuration; the container itself has **not** been built or smoke-tested in this review. Configure secrets on the hosting platform and apply appropriate access controls for public deployment.
+
+## Experimental research code
+
+- `frontend/app.py`: standalone Gradio prototype with ML-oriented features; **not** the Flask entrypoint
+- `ml_service/model/`: classifier and adapter-related research artifacts
+- `backend/groq_fixer.py`: optional Groq suggestion integration
+- `notebooks/`: modeling and prototype development work
+- `templates/index.html`: deployed Flask interface
+
+Some experimental files reference notebook-specific environments and have not been converted into a tested production ML inference service.
+
+## Security and limitations
+
+- Python snippets are analyzed as text; **submitted code is never executed** by the Flask service.
+- The rule-based classifier can miss bugs or raise false alarms. Labels are **not reliable correctness judgments**.
+- Optional Groq suggestions are generated by a remote model, may be wrong, and should be tested before use.
+- Do not submit confidential, proprietary, or security-sensitive code to a third-party LLM.
+- This demo lacks user authentication and rate limiting; put those controls in place before exposing it publicly.
