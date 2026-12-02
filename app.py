@@ -49,6 +49,25 @@ def analyze(code):
     return "Logic Bug", "Syntax parsing succeeded and no known warning pattern matched. No bug is confirmed by this heuristic analysis."
 
 
+def classify_code(code):
+    """Use the selected backend; never silently relabel ML failures as ML results."""
+    backend = os.getenv("CLASSIFIER_BACKEND", "heuristic").strip().lower()
+    if backend == "ml":
+        from ml_service.model.serving import predict
+        return predict(code)
+    if backend != "heuristic":
+        raise ValueError("CLASSIFIER_BACKEND must be 'heuristic' or 'ml'")
+
+    label, explanation = analyze(code)
+    return {
+        "label": label,
+        "confidence": None,
+        "all_scores": {name: 100 if label == name else 0 for name in LABELS},
+        "classification_method": "heuristic",
+        "explanation": explanation,
+    }
+
+
 def make_diff(original, fixed):
     return "".join(difflib.unified_diff(
         original.splitlines(keepends=True),
@@ -82,7 +101,7 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify(status="ok", classifier="heuristic", llm_enabled=bool(
+    return jsonify(status="ok", classifier=os.getenv("CLASSIFIER_BACKEND", "heuristic"), llm_enabled=bool(
         os.getenv("GROQ_API_KEY") and os.getenv("GROQ_API_KEY") != "your_groq_api_key_here"
     ))
 
@@ -98,7 +117,23 @@ def debug():
     if len(code) > 12000:
         return jsonify(error="Code exceeds the 12,000-character limit."), 413
 
-    label, initial_explanation = analyze(code)
+    try:
+        result = classify_code(code)
+    except (RuntimeError, ValueError, ImportError, OSError) as exc:
+        app.logger.error("Classifier unavailable: %s", type(exc).__name__)
+        return jsonify(
+            error="ML classifier unavailable. Check model dependencies, adapter files, "
+                  "base-model download access, or set CLASSIFIER_BACKEND=heuristic."
+        ), 503
+
+    label = result["label"]
+    initial_explanation = result.get("explanation", "")
+    if result["classification_method"] == "distilbert_lora":
+        initial_explanation = (
+            "Experimental DistilBERT/LoRA classification. Model probabilities "
+            "are uncalibrated and predictions have not been independently validated."
+        )
+
     llm_explanation, fixed = suggest_fix(code, label)
     explanation = initial_explanation
     if fixed:
@@ -106,15 +141,13 @@ def debug():
     elif os.getenv("GROQ_API_KEY") and llm_explanation:
         explanation += " " + llm_explanation
 
-    # All 'all_scores' values intentionally avoid invented model probabilities.
-    scores = {name: (100 if name == label else 0) for name in LABELS}
     return jsonify(
         label=label,
-        confidence=None,
-        classification_method="heuristic",
+        confidence=result["confidence"],
+        classification_method=result["classification_method"],
         badge_color=COLORS[label],
         explanation=explanation,
-        all_scores=scores,
+        all_scores=result["all_scores"],
         fixed_code=fixed,
         diff=make_diff(code, fixed) if fixed else "",
         similar=[],
