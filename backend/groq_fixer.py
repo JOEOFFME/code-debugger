@@ -1,7 +1,13 @@
 import os, re, difflib
-from groq import Groq
 
-client = Groq(api_key=os.environ.get("GROQ_API_KEY", ""))
+
+def _make_client():
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key or api_key == "your_groq_api_key_here":
+        raise RuntimeError("GROQ_API_KEY is not configured")
+    from groq import Groq
+    return Groq(api_key=api_key)
+
 
 SYSTEM_PROMPT = """You are an expert Python debugger. Respond in EXACTLY this format:
 
@@ -22,7 +28,7 @@ Rules:
 
 def fix_with_groq(code: str, error_label: str) -> dict:
     try:
-        response = client.chat.completions.create(
+        response = _make_client().chat.completions.create(
             model="llama-3.3-70b-versatile",
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},
@@ -45,8 +51,8 @@ def fix_with_groq(code: str, error_label: str) -> dict:
         }
     except Exception as e:
         return {
-            "explanation": f"Groq error: {str(e)}",
-            "fixed_code": code,
+            "explanation": "The external suggestion service could not produce a fix.",
+            "fixed_code": "",
             "raw": "",
         }
 
