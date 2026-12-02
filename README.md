@@ -72,7 +72,13 @@ Use a **separate, independently labeled JSON array** with entries like `{"code":
 python scripts/evaluate_classifier.py --input path/to/heldout.json --output reports/ml_evaluation.json
 ```
 
-The script produces accuracy, macro F1, per-class scores, and a confusion matrix. The committed `ml_service/model/full_dataset.json` is **not** accepted as a test set because it may contain examples used during training. No independent evaluation numbers are currently claimed.
+The script produces accuracy, macro F1, per-class scores, and a confusion matrix. Generate a visualization directly from those measured counts with:
+
+```bash
+python -m scripts.plot_evaluation --input reports/ml_evaluation.json --output reports/confusion-matrix.svg
+```
+
+Do not publish the resulting plot as evidence of generalization until the input dataset is independently held out. The committed `ml_service/model/full_dataset.json` is **not** accepted as a test set because it may contain examples used during training. No independent evaluation numbers are currently claimed.
 
 ### Optional LLM fixes
 
